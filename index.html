@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisionSafe Contractor Management MVP</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark">VS</div>
+        <div>
+          <strong>CSMS</strong>
+          <span>Contractor Safety &<br>Access Management Platform</span>
+        </div>
+      </div>
+      <nav id="nav"></nav>
+      <div class="sidebar-user">
+        <div class="avatar">SO</div>
+        <div>
+          <strong>Safety Officer</strong>
+          <span>Safety Department</span>
+        </div>
+      </div>
+      <div class="powered">Powered by<br><strong>VisionSafe Tech</strong></div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="icon-button menu-button" type="button" aria-label="Open menu">
+            <span data-icon="menu"></span>
+          </button>
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <span id="pageSubtitle">ภาพรวมระบบ</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button alert-dot" type="button" title="Notifications" aria-label="Notifications">
+            <span data-icon="bell"></span>
+          </button>
+          <button class="icon-button" type="button" title="Help" aria-label="Help">
+            <span data-icon="help"></span>
+          </button>
+          <div class="date-chip">
+            <span data-icon="calendar"></span>
+            วันนี้ (20 พ.ค. 2025)
+          </div>
+          <label class="role-switch">
+            <span class="avatar small">SO</span>
+            <select id="roleSelect">
+              <option>System Admin</option>
+              <option>Safety Officer</option>
+              <option>Job Owner</option>
+              <option>Security Gate</option>
+              <option>Contractor Coordinator</option>
+            </select>
+          </label>
+          <button class="icon-button" id="printViewBtn" title="Print current view" type="button" aria-label="Print current view">
+            <span data-icon="print"></span>
+          </button>
+        </div>
+      </header>
+
+      <section id="view" class="view" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <template id="emptyStateTemplate">
+    <div class="empty-state">
+      <strong>ยังไม่มีข้อมูล</strong>
+      <span>เพิ่มรายการใหม่จากฟอร์มด้านบนเพื่อเริ่มใช้งาน</span>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
