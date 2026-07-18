@@ -12,15 +12,15 @@ const riskLabels = {
 };
 
 const navItems = [
-  ["dashboard", "Dashboard", "dashboard"],
-  ["companies", "Company Management", "building"],
-  ["workers", "Contractor Employees", "users"],
-  ["screening", "Qualification Screening", "shield"],
-  ["training", "Training Management", "calendar"],
-  ["work", "Work Request", "clipboard"],
-  ["cards", "ID Card & Access", "card"],
-  ["gate", "Gate Access Log", "scan"],
-  ["reports", "Reports & Analytics", "chart"],
+  ["dashboard", "Dashboard", "dashboard", "Home"],
+  ["companies", "Company Management", "building", "Company"],
+  ["workers", "Contractor Employees", "users", "Workers"],
+  ["screening", "Qualification Screening", "shield", "Screen"],
+  ["training", "Training Management", "calendar", "Training"],
+  ["work", "Work Request", "clipboard", "Work"],
+  ["cards", "ID Card & Access", "card", "Cards"],
+  ["gate", "Gate Access Log", "scan", "Gate"],
+  ["reports", "Reports & Analytics", "chart", "Stats"],
 ];
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -51,6 +51,7 @@ const icons = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"></path>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path>',
   help: '<circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 1 1 5.3 2c-.8.7-1.4 1.2-1.4 2.5"></path><path d="M12 17h.01"></path>',
+  clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
   refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.3"></path><path d="M3 12A9 9 0 0 1 18.5 5.7"></path><path d="M3 18v-6h6M21 6v6h-6"></path>',
   arrow: '<path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path>',
   login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path>',
@@ -183,6 +184,8 @@ function setup() {
   document.querySelectorAll("[data-icon]").forEach((node) => {
     node.innerHTML = icon(node.dataset.icon);
   });
+  setupResponsiveShell();
+  startDigitalClock();
   byId("roleSelect").addEventListener("change", () => {
     saveState("Switch role", byId("roleSelect").value);
     render();
@@ -193,19 +196,74 @@ function setup() {
 }
 
 function renderNav() {
-  byId("nav").innerHTML = navItems.map(([id, label, iconName]) => `
+  byId("nav").innerHTML = navItems.map(([id, label, iconName, shortLabel]) => `
     <button class="nav-button ${state.activeView === id ? "active" : ""}" data-view="${id}" type="button">
-      ${icon(iconName)}<span>${label}</span>
+      ${icon(iconName)}<span class="full-label">${label}</span><span class="short-label">${shortLabel}</span>
     </button>
   `).join("");
   byId("nav").addEventListener("click", (event) => {
     const button = event.target.closest("[data-view]");
     if (!button) return;
     state.activeView = button.dataset.view;
+    document.body.classList.remove("sidebar-open");
     saveState();
     renderNav();
     render();
   });
+}
+
+function setupResponsiveShell() {
+  const menuButton = document.querySelector(".menu-button");
+  const backdrop = document.querySelector(".sidebar-backdrop");
+  const isMobileShell = () => window.matchMedia("(max-width: 860px)").matches;
+
+  menuButton?.addEventListener("click", () => {
+    if (isMobileShell()) {
+      document.body.classList.remove("sidebar-collapsed");
+      document.body.classList.toggle("sidebar-open");
+      return;
+    }
+    document.body.classList.toggle("sidebar-collapsed");
+  });
+
+  backdrop?.addEventListener("click", () => {
+    document.body.classList.remove("sidebar-open");
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") document.body.classList.remove("sidebar-open");
+  });
+
+  window.addEventListener("resize", () => {
+    if (isMobileShell()) document.body.classList.remove("sidebar-collapsed");
+    if (!isMobileShell()) document.body.classList.remove("sidebar-open");
+  });
+}
+
+function startDigitalClock() {
+  const dateNode = byId("dateText");
+  const clockNode = byId("digitalClock");
+  const update = () => {
+    const now = new Date();
+    if (dateNode) {
+      dateNode.textContent = now.toLocaleDateString("th-TH", {
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+    }
+    if (clockNode) {
+      clockNode.textContent = now.toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+  };
+  update();
+  window.setInterval(update, 1000);
 }
 
 function render() {
@@ -1118,4 +1176,40 @@ function exportCsv() {
   saveState("Export CSV", "Workers");
 }
 
+function setupPwaInstall() {
+  let deferredPrompt = null;
+  const installButton = byId("installAppBtn");
+  const canUseServiceWorker = "serviceWorker" in navigator && location.protocol !== "file:";
+
+  if (canUseServiceWorker) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      if (installButton) installButton.title = "Install requires localhost or HTTPS";
+    });
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+    if (installButton) installButton.hidden = false;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (installButton) installButton.hidden = true;
+    saveState("Install app", "PWA shortcut created");
+  });
+
+  installButton?.addEventListener("click", async () => {
+    if (!deferredPrompt) {
+      alert("ถ้าเปิดผ่าน file:// ปุ่มติดตั้งบน Address Bar จะยังไม่แสดง กรุณารันผ่าน localhost หรือ HTTPS ก่อนติดตั้ง");
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installButton.hidden = true;
+  });
+}
+
 setup();
+setupPwaInstall();
